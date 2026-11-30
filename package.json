@@ -11,7 +11,8 @@
     "test": "vitest run",
     "check:samples": "tsx scripts/check-samples.mts",
     "check:m1": "tsx scripts/integration-m1.mts",
-    "check:m2": "tsx scripts/integration-m2.mts"
+    "check:m2": "tsx scripts/integration-m2.mts",
+    "check:m3": "tsx scripts/integration-m3.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

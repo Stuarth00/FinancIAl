@@ -172,6 +172,7 @@ function parseOne(pages: PageText[]): ParsedStatement {
 export const gtChecking: Adapter = {
   key: 'gt_checking_pdf_v1',
   institutionKey: 'gt_continental',
+  accountType: 'checking',
   label: 'G&T Continental — Cuenta monetaria (PDF)',
   detect,
   parse,

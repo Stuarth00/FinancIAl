@@ -11,21 +11,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { detectAdapter, last4Of } from '@/lib/ingest/adapters';
+import { decodeCsv, detectAdapter, detectCsvAdapter, last4Of } from '@/lib/ingest/adapters';
 import { statementHash, toImportArgs, type ImportResult } from '@/lib/ingest/payload';
 import { extractPages, sha256Hex, type PdfJsLike } from '@/lib/ingest/pdf-text';
-import type { ParsedStatement, Validation } from '@/lib/ingest/types';
+import type { AccountType, ParsedStatement, Validation } from '@/lib/ingest/types';
 import { validateStatement } from '@/lib/ingest/validate';
 import { translator, type Lang } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { createClient } from '@/lib/supabase/client';
 import { selectClass } from '../accounts/account-form';
+import { createAccountForStatement } from '../accounts/actions';
 import { prepareRates } from './actions';
 
 export type ImportAccount = { id: string; alias: string; currency: 'GTQ' | 'USD'; last4: string | null; institutionKey: string };
 
 type Part = { parsed: ParsedStatement; validation: Validation; accountId: string };
-type Preview = { fileName: string; fileHash: string; adapterLabel: string; parts: Part[] };
+type Preview = { fileName: string; fileHash: string; adapterLabel: string; accountType: AccountType; parts: Part[] };
 type PartResult = { currency: string; result: ImportResult | null; error?: string; skipped?: boolean };
 
 async function loadPdfJs(): Promise<PdfJsLike> {
@@ -66,20 +67,38 @@ export function Importer({ lang, accounts }: { lang: Lang; accounts: ImportAccou
     try {
       const data = new Uint8Array(await file.arrayBuffer());
       const fileHash = await sha256Hex(data);
-      const pages = await extractPages(await loadPdfJs(), data, password || undefined);
-      setNeedsPassword(false);
-      const adapter = detectAdapter(pages);
+      let adapter: { label: string; accountType: AccountType } | null = null;
+      let statements: ParsedStatement[] = [];
+      if (/\.csv$/i.test(file.name) || file.type === 'text/csv') {
+        // CSV: decoded here (BAC writes Windows-1252); a month-to-date export covers up to its download date.
+        const text = decodeCsv(data);
+        const csv = detectCsvAdapter(text);
+        if (csv) {
+          const d = new Date(file.lastModified);
+          const downloadedOn = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          adapter = csv;
+          statements = csv.parse(text, { downloadedOn });
+        }
+      } else {
+        const pages = await extractPages(await loadPdfJs(), data, password || undefined);
+        setNeedsPassword(false);
+        const pdf = detectAdapter(pages);
+        if (pdf) {
+          adapter = pdf;
+          statements = pdf.parse(pages);
+        }
+      }
       if (!adapter) {
         setError(t('unknownLayout'));
         return;
       }
-      const parts = adapter.parse(pages).map((parsed) => {
+      const parts = statements.map((parsed) => {
         const match = accounts.find(
           (a) => a.institutionKey === parsed.institutionKey && a.currency === parsed.currency && a.last4 === last4Of(parsed.accountNumber),
         );
         return { parsed, validation: validateStatement(parsed), accountId: match?.id ?? '' };
       });
-      setPreview({ fileName: file.name, fileHash, adapterLabel: adapter.label, parts });
+      setPreview({ fileName: file.name, fileHash, adapterLabel: adapter.label, accountType: adapter.accountType, parts });
     } catch (e) {
       const err = e as { name?: string; message?: string };
       if (err?.name === 'PasswordException') {
@@ -133,7 +152,7 @@ export function Importer({ lang, accounts }: { lang: Lang; accounts: ImportAccou
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-end">
           <div className="flex flex-1 flex-col gap-1.5">
             <Label htmlFor="file">{t('chooseFile')}</Label>
-            <Input id="file" ref={fileRef} type="file" accept="application/pdf,.pdf" onChange={() => void read()} disabled={busy !== null} />
+            <Input id="file" ref={fileRef} type="file" accept="application/pdf,.pdf,text/csv,.csv" onChange={() => void read()} disabled={busy !== null} />
           </div>
           {needsPassword && (
             <div className="flex flex-1 flex-col gap-1.5">
@@ -186,7 +205,14 @@ export function Importer({ lang, accounts }: { lang: Lang; accounts: ImportAccou
             {preview.fileName} · {t('detected')}: {preview.adapterLabel}
           </p>
           {preview.parts.map((part, i) => (
-            <PartPreview key={part.parsed.currency + i} part={part} lang={lang} accounts={accounts} onAccount={(id) => setAccount(i, id)} />
+            <PartPreview
+              key={part.parsed.currency + i}
+              part={part}
+              lang={lang}
+              accounts={accounts}
+              accountType={preview.accountType}
+              onAccount={(id) => setAccount(i, id)}
+            />
           ))}
           <Button onClick={() => void save()} disabled={!savable || busy !== null} className="h-9 self-start">
             {busy === 'saving' ? <Loader2 className="animate-spin" aria-hidden /> : null}
@@ -239,13 +265,51 @@ function ResultAlert({ r, t }: { r: PartResult; t: ReturnType<typeof translator>
   );
 }
 
-function PartPreview({ part, lang, accounts, onAccount }: { part: Part; lang: Lang; accounts: ImportAccount[]; onAccount: (id: string) => void }) {
+function PartPreview({
+  part,
+  lang,
+  accounts,
+  accountType,
+  onAccount,
+}: {
+  part: Part;
+  lang: Lang;
+  accounts: ImportAccount[];
+  accountType: AccountType;
+  onAccount: (id: string) => void;
+}) {
   const t = translator(lang);
+  const router = useRouter();
+  const [created, setCreated] = useState<{ id: string; label: string } | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const p = part.parsed;
   const v = part.validation;
   const credits = p.rows.filter((r) => r.amount > 0);
   const debits = p.rows.filter((r) => r.amount < 0);
   const candidates = accounts.filter((a) => a.currency === p.currency);
+  const last4 = last4Of(p.accountNumber);
+  const suggestedAlias = `${t(accountType)} ${p.currency} …${last4}`;
+
+  async function createMissing() {
+    setCreating(true);
+    setCreateError(null);
+    const res = await createAccountForStatement({
+      institutionKey: p.institutionKey,
+      type: accountType as 'checking' | 'savings' | 'credit_card',
+      currency: p.currency,
+      last4,
+      alias: suggestedAlias,
+    });
+    setCreating(false);
+    if (res.error || !res.id) {
+      setCreateError(res.error);
+      return;
+    }
+    setCreated({ id: res.id, label: suggestedAlias });
+    onAccount(res.id);
+    router.refresh();
+  }
   const waivable = p.rows.find((r) => r.hint === 'waivable_charge');
 
   return (
@@ -317,8 +381,19 @@ function PartPreview({ part, lang, accounts, onAccount }: { part: Part; lang: La
                   {a.alias} {a.last4 ? `…${a.last4}` : ''} {a.currency}
                 </option>
               ))}
+              {created && !candidates.some((a) => a.id === created.id) && <option value={created.id}>{created.label}</option>}
             </select>
-            {!part.accountId && <p className="text-xs text-destructive">{t('noMatchingAccount')}</p>}
+            {!part.accountId && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs text-destructive">{t('noMatchingAccount')}</p>
+                {last4.length === 4 && accountType !== 'cash' && (
+                  <Button type="button" variant="outline" size="sm" className="self-start" disabled={creating} onClick={() => void createMissing()}>
+                    {t('createAccountFor')}: {suggestedAlias}
+                  </Button>
+                )}
+                {createError && <p className="text-xs text-destructive">{createError}</p>}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

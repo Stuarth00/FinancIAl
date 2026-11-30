@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,11 +13,19 @@ export const selectClass =
 
 export function AccountForm({ lang, institutions }: { lang: Lang; institutions: { id: string; name: string }[] }) {
   const t = translator(lang);
-  const [state, action, pending] = useActionState<AccountFormState, FormData>(createAccount, { error: null, ok: false });
   const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) formRef.current?.reset();
-  }, [state]);
+  const [type, setType] = useState('checking');
+  const [startMode, setStartMode] = useState<'history' | 'balance'>('history');
+  // After a successful save the form starts over, ready for the next account.
+  const [state, action, pending] = useActionState<AccountFormState, FormData>(async (prev, formData) => {
+    const result = await createAccount(prev, formData);
+    if (result.ok) {
+      formRef.current?.reset();
+      setStartMode('history');
+      setType('checking');
+    }
+    return result;
+  }, { error: null, ok: false });
 
   return (
     <form ref={formRef} action={action} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -33,8 +41,8 @@ export function AccountForm({ lang, institutions }: { lang: Lang; institutions: 
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="type">{t('type')}</Label>
-        <select id="type" name="type" className={selectClass} defaultValue="checking">
-          {(['checking', 'savings', 'credit_card', 'cash'] as const).map((k) => (
+        <select id="type" name="type" className={selectClass} value={type} onChange={(e) => setType(e.target.value)}>
+          {(['checking', 'savings', 'credit_card'] as const).map((k) => (
             <option key={k} value={k}>
               {t(k)}
             </option>
@@ -57,6 +65,24 @@ export function AccountForm({ lang, institutions }: { lang: Lang; institutions: 
         <Label htmlFor="alias">{t('alias')}</Label>
         <Input id="alias" name="alias" placeholder="Monetaria G&T" required />
       </div>
+      <div className="flex flex-col gap-1.5">
+        <Label>{t('startingPoint')}</Label>
+        <div className="flex flex-col gap-1 text-sm">
+          {(['history', 'balance'] as const).map((m) => (
+            <label key={m} className="flex items-center gap-2">
+              <input type="radio" name="start_mode" value={m} checked={startMode === m} onChange={() => setStartMode(m)} />
+              {m === 'history' ? t('startHistory') : t('startBalance')}
+            </label>
+          ))}
+        </div>
+      </div>
+      {startMode === 'balance' && (
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <Label htmlFor="start_balance">{type === 'credit_card' ? t('currentDebt') : t('currentBalance')}</Label>
+          <Input id="start_balance" name="start_balance" inputMode="decimal" autoComplete="off" required className="sm:max-w-xs" />
+          <p className="text-xs text-muted-foreground">{t('startBalanceHint')}</p>
+        </div>
+      )}
       <div className="flex items-start pt-6">
         <Button type="submit" disabled={pending} className="h-8">
           {t('addAccount')}

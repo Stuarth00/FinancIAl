@@ -1,9 +1,13 @@
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { createClient } from './supabase/server';
 import { translator, type Lang } from './i18n';
 
 /** Signed-in context for a page or action: the Supabase client, the user id and their preferences. */
 export async function requireSession() {
+  // Everything after this needs a real request: getClaims() reads the clock to check token expiry,
+  // and every screen is one user's data, never prerendered.
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub as string | undefined;

@@ -12,6 +12,8 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const { count: toReview } = await supabase.from('review_items').select('*', { count: 'exact', head: true }).eq('state', 'open');
   const nav = [
     { href: '/accounts', label: t('navAccounts'), badge: 0 },
+    { href: '/add', label: t('navAdd'), badge: 0 },
+    { href: '/cash', label: t('navCash'), badge: 0 },
     { href: '/import', label: t('navImport'), badge: 0 },
     { href: '/review', label: t('navReview'), badge: toReview ?? 0 },
     { href: '/settings', label: t('navSettings'), badge: 0 },
@@ -25,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
             <Wallet className="size-5" aria-hidden />
             {t('appName')}
           </Link>
-          <nav className="flex flex-1 items-center gap-4 text-sm">
+          <nav className="flex flex-1 items-center gap-4 overflow-x-auto text-sm">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
                 {n.label}

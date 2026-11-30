@@ -129,6 +129,7 @@ function parse(pages: PageText[]): ParsedStatement[] {
 export const gtFund: Adapter = {
   key: 'gt_fund_pdf_v1',
   institutionKey: 'gt_continental',
+  accountType: 'savings',
   label: 'G&T Continental — Fondo de Ahorro (PDF)',
   detect,
   parse,

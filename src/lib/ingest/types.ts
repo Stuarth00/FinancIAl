@@ -68,13 +68,28 @@ export interface ParsedStatement {
   warnings: string[];
 }
 
+export type AccountType = 'checking' | 'savings' | 'credit_card' | 'cash';
+
 export interface Adapter {
   key: string;
   institutionKey: string;
+  /** The kind of account this layout belongs to, used to offer creating a missing account. */
+  accountType: AccountType;
   label: string;
   detect(pages: PageText[]): boolean;
   /** One statement per account in the file: a dual-currency card yields one for GTQ and one for USD. */
   parse(pages: PageText[]): ParsedStatement[];
+}
+
+/** A CSV layout. The file is decoded before it reaches the adapter (BAC uses Windows-1252). */
+export interface CsvAdapter {
+  key: string;
+  institutionKey: string;
+  accountType: AccountType;
+  label: string;
+  detect(text: string): boolean;
+  /** downloadedOn: the file's own date (yyyy-mm-dd); a month-to-date export covers up to it. */
+  parse(text: string, meta: { downloadedOn: string }): ParsedStatement[];
 }
 
 export interface Check {

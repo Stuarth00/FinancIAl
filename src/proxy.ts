@@ -25,8 +25,10 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims?.sub;
   const isLogin = request.nextUrl.pathname.startsWith('/login');
+  // The reset email's link lands here before there is a session.
+  const isAuthCallback = request.nextUrl.pathname.startsWith('/auth/');
 
-  if (!signedIn && !isLogin) {
+  if (!signedIn && !isLogin && !isAuthCallback) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '';

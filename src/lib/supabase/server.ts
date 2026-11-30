@@ -19,10 +19,3 @@ export async function createClient() {
     },
   });
 }
-
-/** The signed-in user's id, verified against the token's signature, or null. */
-export async function currentUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  return (data?.claims?.sub as string | undefined) ?? null;
-}

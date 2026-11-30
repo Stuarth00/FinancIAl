@@ -4,6 +4,7 @@ import { ReviewList, type ReviewItem } from './review-list';
 type Row = {
   id: string;
   reason: ReviewItem['reason'];
+  detail: { candidate_id?: string | null } | null;
   transactions: {
     date: string;
     amount: number;
@@ -18,10 +19,17 @@ export default async function ReviewPage() {
   const { supabase, lang, t } = await requireSession();
   const { data } = await supabase
     .from('review_items')
-    .select('id, reason, transactions(date, amount, currency, raw_description, accounts(alias), merchants(key))')
+    .select('id, reason, detail, transactions(date, amount, currency, raw_description, accounts(alias), merchants(key))')
     .eq('state', 'open')
     .order('created_at')
     .returns<Row[]>();
+
+  // The bank movement an unconfirmed manual entry most likely is.
+  const candidateIds = (data ?? []).map((r) => r.detail?.candidate_id).filter((x): x is string => !!x);
+  const { data: candidates } = candidateIds.length
+    ? await supabase.from('transactions').select('id, date, amount, raw_description').in('id', candidateIds)
+    : { data: [] as { id: string; date: string; amount: number; raw_description: string }[] };
+  const candidateOf = new Map((candidates ?? []).map((c) => [c.id as string, c]));
 
   const items: ReviewItem[] = (data ?? [])
     .filter((r) => r.transactions)
@@ -34,6 +42,7 @@ export default async function ReviewPage() {
       description: r.transactions!.raw_description,
       account: r.transactions!.accounts?.alias ?? '',
       merchantKey: r.transactions!.merchants?.key ?? '',
+      candidate: r.detail?.candidate_id ? (candidateOf.get(r.detail.candidate_id) ?? null) : null,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 

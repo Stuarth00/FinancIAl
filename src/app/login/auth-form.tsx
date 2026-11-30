@@ -42,6 +42,11 @@ export function AuthForm({ mode }: { mode: 'signin' | 'signup' }) {
       <Link href={mode === 'signin' ? '/login?mode=signup' : '/login'} className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">
         {mode === 'signin' ? t(lang, 'noAccountYet') : t(lang, 'haveAccount')}
       </Link>
+      {mode === 'signin' && (
+        <Link href="/login/forgot" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">
+          {t(lang, 'forgotPassword')}
+        </Link>
+      )}
     </form>
   );
 }

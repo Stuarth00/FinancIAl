@@ -232,6 +232,7 @@ function parse(pages: PageText[]): ParsedStatement[] {
 export const gtCard: Adapter = {
   key: 'gt_card_pdf_v1',
   institutionKey: 'gt_continental',
+  accountType: 'credit_card',
   label: 'G&T Continental — Tarjeta de crédito (PDF)',
   detect,
   parse,

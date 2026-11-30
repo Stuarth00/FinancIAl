@@ -64,7 +64,11 @@ export default async function AccountsPage() {
                     {bal === null || bal === undefined ? '—' : formatMoney(decimalToCents(bal), a.currency, lang)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {a.data_through ? `${t('since')} ${a.opening_date} · ${t('dataThrough')} ${a.data_through}` : t('noData')}
+                    {a.type === 'cash'
+                      ? t('cashWalletLabel')
+                      : a.data_through
+                        ? `${t('since')} ${a.opening_date} · ${t('dataThrough')} ${a.data_through}`
+                        : t('noData')}
                   </p>
                   {a.type === 'credit_card' && latestOk.get(a.id)?.pay_in_full != null && latestOk.get(a.id)?.due_date && (
                     <p className="text-xs text-muted-foreground tabular-nums">
