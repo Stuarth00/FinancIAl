@@ -78,7 +78,7 @@ describe('G&T checking adapter', () => {
   });
 
   it('reads header, rows and signs across both page layouts', () => {
-    const s = gtChecking.parse(pages);
+    const s = gtChecking.parse(pages)[0];
     expect(s.periodStart).toBe('2026-10-01');
     expect(s.periodEnd).toBe('2026-10-31');
     expect(s.currency).toBe('GTQ');
@@ -94,14 +94,14 @@ describe('G&T checking adapter', () => {
   });
 
   it('reconciles a correct statement', () => {
-    const v = validateStatement(gtChecking.parse(pages));
+    const v = validateStatement(gtChecking.parse(pages)[0]);
     expect(v.ok).toBe(true);
     expect(v.difference).toBe(0);
   });
 
   it('flags a statement whose rows do not add up', () => {
     const broken = [page1(rowsP1, { ...summary, closing: '1,245.28' }), page2(rowsP2)];
-    const v = validateStatement(gtChecking.parse(broken));
+    const v = validateStatement(gtChecking.parse(broken)[0]);
     expect(v.ok).toBe(false);
     expect(v.difference).toBe(1);
     expect(v.checks.find((c) => c.name === 'opening_plus_rows_equals_closing')?.ok).toBe(false);
@@ -109,7 +109,7 @@ describe('G&T checking adapter', () => {
 
   it('warns when a row breaks the running balance', () => {
     const bad = rowsP2.map((r, i) => (i === 0 ? { ...r, balance: '1,276.19' } : r));
-    const s = gtChecking.parse([page1(rowsP1, summary), page2(bad)]);
+    const s = gtChecking.parse([page1(rowsP1, summary), page2(bad)])[0];
     expect(s.warnings.some((w) => w.includes('running balance breaks'))).toBe(true);
     expect(validateStatement(s).ok).toBe(false);
   });

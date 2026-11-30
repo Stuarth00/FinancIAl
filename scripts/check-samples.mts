@@ -24,15 +24,17 @@ for (const f of files) {
     failures++;
     continue;
   }
-  const s = adapter.parse(pages);
-  const v = validateStatement(s);
-  if (!v.ok) failures++;
-  console.log(
-    `${f}: ${adapter.key} · account …${last4Of(s.accountNumber)} ${s.currency} · ${s.periodStart}..${s.periodEnd} · ` +
-      `${s.rows.length} rows · opening ${centsToDecimal(s.opening)} closing ${centsToDecimal(s.closing)} · ` +
-      `${v.ok ? 'RECONCILES' : `DOES NOT RECONCILE (difference ${centsToDecimal(v.difference)})`}`,
-  );
-  for (const c of v.checks.filter((c) => !c.ok)) console.log(`   ✗ ${c.name} expected=${c.expected} actual=${c.actual} ${c.detail ?? ''}`);
-  for (const w of s.warnings) console.log(`   ! ${w}`);
+  for (const s of adapter.parse(pages)) {
+    const v = validateStatement(s);
+    if (!v.ok) failures++;
+    console.log(
+      `${f}: ${adapter.key} · account …${last4Of(s.accountNumber)} ${s.currency} · ${s.periodStart}..${s.periodEnd} · ` +
+        `${s.rows.length} rows · opening ${centsToDecimal(s.opening)} closing ${centsToDecimal(s.closing)}` +
+        `${s.payInFull != null ? ` · pay in full ${centsToDecimal(s.payInFull)} by ${s.dueDate}` : ''} · ` +
+        `${v.ok ? 'RECONCILES' : `DOES NOT RECONCILE (difference ${centsToDecimal(v.difference)})`}`,
+    );
+    for (const c of v.checks.filter((c) => !c.ok)) console.log(`   ✗ ${c.name} expected=${c.expected} actual=${c.actual} ${c.detail ?? ''}`);
+    for (const w of s.warnings) console.log(`   ! ${w}`);
+  }
 }
 process.exit(failures ? 1 : 0);

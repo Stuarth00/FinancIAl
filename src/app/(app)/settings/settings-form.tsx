@@ -8,7 +8,7 @@ import { translator, type Lang } from '@/lib/i18n';
 import { selectClass } from '../accounts/account-form';
 import { savePreferences, type SettingsState } from './actions';
 
-export function SettingsForm({ lang, baseCurrency }: { lang: Lang; baseCurrency: 'GTQ' | 'USD' }) {
+export function SettingsForm({ lang, baseCurrency, ownNames }: { lang: Lang; baseCurrency: 'GTQ' | 'USD'; ownNames: string[] }) {
   const t = translator(lang);
   const [state, action, pending] = useActionState<SettingsState, FormData>(savePreferences, { error: null, ok: false });
 
@@ -28,6 +28,17 @@ export function SettingsForm({ lang, baseCurrency }: { lang: Lang; baseCurrency:
           <option value="USD">USD ($)</option>
         </select>
         <p className="text-xs text-muted-foreground">{t('baseCurrencyHint')}</p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="own_names">{t('ownNames')}</Label>
+        <textarea
+          id="own_names"
+          name="own_names"
+          rows={3}
+          defaultValue={ownNames.join('\n')}
+          className="rounded-lg border border-input bg-transparent px-2.5 py-1.5 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+        />
+        <p className="text-xs text-muted-foreground">{t('ownNamesHint')}</p>
       </div>
       {state.error && (
         <Alert variant="destructive">

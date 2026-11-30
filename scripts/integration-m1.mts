@@ -36,7 +36,7 @@ async function load(file: string) {
   const data = new Uint8Array(fs.readFileSync(path.join('asset', file)));
   const pages = await extractPages(pdfjs as unknown as PdfJsLike, data);
   const adapter = detectAdapter(pages)!;
-  const parsed = adapter.parse(pages);
+  const parsed = adapter.parse(pages)[0];
   return { parsed, hash: await sha256Hex(data), valid: validateStatement(parsed).ok };
 }
 

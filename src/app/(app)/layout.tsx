@@ -8,11 +8,13 @@ import { signOut } from '../login/actions';
 export const instant = false;
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
-  const { t } = await requireSession();
+  const { supabase, t } = await requireSession();
+  const { count: toReview } = await supabase.from('review_items').select('*', { count: 'exact', head: true }).eq('state', 'open');
   const nav = [
-    { href: '/accounts', label: t('navAccounts') },
-    { href: '/import', label: t('navImport') },
-    { href: '/settings', label: t('navSettings') },
+    { href: '/accounts', label: t('navAccounts'), badge: 0 },
+    { href: '/import', label: t('navImport'), badge: 0 },
+    { href: '/review', label: t('navReview'), badge: toReview ?? 0 },
+    { href: '/settings', label: t('navSettings'), badge: 0 },
   ] as const;
 
   return (
@@ -25,8 +27,11 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
           </Link>
           <nav className="flex flex-1 items-center gap-4 text-sm">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="text-muted-foreground transition-colors hover:text-foreground">
+              <Link key={n.href} href={n.href} className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
                 {n.label}
+                {n.badge > 0 && (
+                  <span className="rounded-full bg-primary px-1.5 text-[0.7rem] font-medium tabular-nums text-primary-foreground">{n.badge}</span>
+                )}
               </Link>
             ))}
           </nav>

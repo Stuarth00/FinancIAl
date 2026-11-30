@@ -33,14 +33,20 @@ export function validateStatement(s: ParsedStatement): Validation {
     const debits = s.rows.filter((r) => r.amount < 0);
     const creditTotal = credits.reduce((a, r) => a + r.amount, 0);
     const debitTotal = -debits.reduce((a, r) => a + r.amount, 0);
-    checks.push({ name: 'credit_count', ok: credits.length === s.declared.creditCount, expected: s.declared.creditCount, actual: credits.length });
-    checks.push({ name: 'debit_count', ok: debits.length === s.declared.debitCount, expected: s.declared.debitCount, actual: debits.length });
+    if (s.declared.creditCount !== null) {
+      checks.push({ name: 'credit_count', ok: credits.length === s.declared.creditCount, expected: s.declared.creditCount, actual: credits.length });
+    }
+    if (s.declared.debitCount !== null) {
+      checks.push({ name: 'debit_count', ok: debits.length === s.declared.debitCount, expected: s.declared.debitCount, actual: debits.length });
+    }
     checks.push({ name: 'credit_total', ok: creditTotal === s.declared.creditTotal, expected: s.declared.creditTotal, actual: creditTotal });
     checks.push({ name: 'debit_total', ok: debitTotal === s.declared.debitTotal, expected: s.declared.debitTotal, actual: debitTotal });
   }
 
+  // A card statement covers what posted in the cycle; a purchase may predate it.
   for (const r of s.rows) {
-    if (r.date < s.periodStart || r.date > s.periodEnd) {
+    const d = r.postingDate ?? r.date;
+    if (d < s.periodStart || d > s.periodEnd) {
       checks.push({ name: 'row_inside_period', ok: false, detail: `${r.date} ${r.description}` });
     }
   }

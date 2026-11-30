@@ -25,13 +25,16 @@ export default async function AccountsPage() {
     supabase.from('institutions').select('id, name').order('name'),
     supabase
       .from('imports')
-      .select('id, account_id, period_start, period_end, status, rows_in_file, rows_added, rows_duplicate, rows_held, difference, created_at')
+      .select('id, account_id, period_start, period_end, status, rows_in_file, rows_added, rows_duplicate, rows_held, difference, pay_in_full, due_date, created_at')
       .order('period_start', { ascending: false })
-      .limit(50),
+      .limit(100),
   ]);
 
   const balanceOf = new Map((balances ?? []).map((b) => [b.account_id as string, b.balance as number | null]));
   const aliasOf = new Map((accounts ?? []).map((a) => [a.id, a]));
+  // Cards: the latest statement's pay-in-full amount and due date (imports are sorted newest first).
+  const latestOk = new Map<string, { pay_in_full: number | null; due_date: string | null }>();
+  for (const i of imports ?? []) if (i.status === 'ok' && !latestOk.has(i.account_id)) latestOk.set(i.account_id, i);
 
   return (
     <div className="flex flex-col gap-8">
@@ -63,6 +66,12 @@ export default async function AccountsPage() {
                   <p className="text-xs text-muted-foreground">
                     {a.data_through ? `${t('since')} ${a.opening_date} · ${t('dataThrough')} ${a.data_through}` : t('noData')}
                   </p>
+                  {a.type === 'credit_card' && latestOk.get(a.id)?.pay_in_full != null && latestOk.get(a.id)?.due_date && (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {t('payInFull')}: {formatMoney(decimalToCents(latestOk.get(a.id)!.pay_in_full!), a.currency, lang)} · {t('dueDate')}:{' '}
+                      {latestOk.get(a.id)!.due_date}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             );

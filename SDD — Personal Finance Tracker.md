@@ -202,12 +202,24 @@ Transfer pairing works on real data: the checking row Pago Tarjeta Master Card Q
 | Checking (main, GTQ) | G&T Continental | Day-to-day spending; receives the salary transfer | Monthly PDF, sample reviewed; the app shows movements but cannot export them |
 | MasterCard | G&T Continental | Card purchases, paid from checking | Monthly PDF, samples reviewed (September and November 2026 cut-offs) |
 | Fondo de Ahorro | G&T Continental | Untouched savings, Q500 twice a month from checking | Quarterly PDF, sample reviewed |
-| Savings | BAC | Savings; deposits only, from G&T checking; tracked from November 2026 | Month-to-date CSV, downloaded; sample reviewed |
+| Savings | BAC | Savings; deposits only, from G&T checking; tracked from November 2026 | Month-to-date CSV when there are movements; adapter deferred until one exists (29 Nov) |
 | Salary account | Banco Industrial | Receives the salary, forwards it to checking | Not imported (decided) |
 
 **Salary account (decided).** The Banco Industrial account is not imported in phase 1. A credit from your own name is first paired with an outflow from another of your accounts; if it pairs, it is a transfer (for example money moved back from BAC or the Fondo). Until every one of your accounts has data up to 3 days past its date, it waits as pending pairing and counts nowhere. If it is still unpaired then, it is salary income (CREDITO ACH SALVADORSALVADORCEDR), counted once. This is a personal rule of this user, not a built-in seed rule. Add a BI adapter later only if money starts staying there, or if the forward often slips into the next month, which would put income in the wrong month.
 
 **Review queue.** Any row the app cannot classify with confidence goes to a review queue instead of being guessed: for example a round debit at TELUS PRADERA 2, or a DEBITO ACH with no payee. You confirm it once (cash withdrawal, transfer to one of your accounts, payment to a person, bill) and the answer becomes a rule where the description allows it: TELUS PRADERA 2 is then always a cash withdrawal. A DEBITO ACH has no description to learn from, so each one is asked, unless an inflow in one of your other accounts pairs with it first. Held rows have the `held` status and do not count until confirmed; each open item (near miss, unpaired transfer, unmatched manual entry, unexpected BAC debit) is a row in `review_items`.
+
+**Built in milestone 2 (29 Nov 2026), from the real files**
+
+- **Card periods follow the posting date.** A cycle covers what posted between cut-offs, so a purchase can predate it (bought 08-08, posted 10-08). Balances and coverage use the posting date; analysis keeps the purchase date.
+- **Waivable credits can arrive split.** October's 29.79 was credited as 1.79 + 28.00. Each charge is settled against the sum of the credits in the next statement: equal, and both stay waivable; smaller, and charge and credits become confirmed fees, so the net is what was charged. Settlement is recomputed per account, so statements can be imported in any order. The October statement confirmed the rule: total 800.61, pay in full 737.91, waivable 62.70.
+- **Transfer rules (seed).** PAGO TARJETA (checking) and PAGO POR INTERNET / PAGO INTERNET MON. CRUZADA (card) are card payments; CUOTA FONDO (checking) and CAPITALIZACION INV. (fund) are savings. A rule-made transfer waiting for its counterpart counts nowhere, and is asked about only when the counterpart account's history covers its date (a fund deposit from before checking was tracked never is).
+- **Pairing in practice.** The USD payment PAGO INTERNET MON. CRUZADA $197.05 pairs with checking's Q1,529.11 on the same day: the implied rate of 7.76 sits 1.8% from Banguat's 7.62, inside the 3%.
+- **Your name in transfers** is a preference (Preferencias), one pattern per line, so the salary rule (R19) is personal and editable.
+- **Possible cash withdrawals.** A checking debit that is a multiple of Q100, written as a place and a city with no MERCHANT\ADDRESS part (TELUS PRADERA 2 GUATEMALA), at a merchant no rule knows, is asked once; "remember" turns the answer into a rule. Purchases with an address (ATANASIO DL\DIAGONAL 3) are not asked.
+- **Exchange rates** come from Banguat's TipoCambioRango (reference rate for every calendar day) and are written server-side with the secret key, since they are shared.
+- **BAC adapter deferred (29 Nov).** The account only receives deposits and rarely moves, so no transactions export is available yet (Consolidada.csv is the balance summary). Until a "Transacciones del mes" file exists, a DEBITO ACH from checking to BAC is answered once in the review queue as "to another account of mine". The adapter is built from the first real export, for example when money is moved out in an emergency.
+- **Former salary.** CREDITO ACH GRUPOORIONBACK (August and September 2026) was salary from a former employer and does not recur. It counts as income now; a personal rule will file it under Salary when categories are built (milestone 4).
 
 ## 6. Data model
 

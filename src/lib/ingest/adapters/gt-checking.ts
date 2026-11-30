@@ -58,7 +58,11 @@ function detect(pages: PageText[]): boolean {
   );
 }
 
-function parse(pages: PageText[]): ParsedStatement {
+function parse(pages: PageText[]): ParsedStatement[] {
+  return [parseOne(pages)];
+}
+
+function parseOne(pages: PageText[]): ParsedStatement {
   const warnings: string[] = [];
   const first = groupLines(pages[0]);
 

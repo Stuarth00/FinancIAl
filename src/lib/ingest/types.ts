@@ -21,6 +21,14 @@ export interface Line {
   text: string;
 }
 
+/**
+ * What the layout itself says a row is, when it says anything:
+ * - waivable_charge: the card's cargos bonificables, synthesized on the cut-off date (SDD section 5)
+ * - waivable_credit: CREDITO P/CARGOS BONIFICABLES, cancelling the previous cycle's waivable charge
+ * - interest / interest_tax: fund interest and the ISR withheld on it (both income, net of ISR)
+ */
+export type RowHint = 'waivable_charge' | 'waivable_credit' | 'interest' | 'interest_tax';
+
 /** A row as every adapter must return it. Amounts are signed integer cents: expenses negative. */
 export interface StandardRow {
   date: string; // ISO yyyy-mm-dd: the transaction date (purchase date on cards)
@@ -31,11 +39,13 @@ export interface StandardRow {
   balance: number | null; // running balance when the file has one
   bankRef: string | null;
   currency: Currency;
+  hint?: RowHint | null;
+  installment?: { n: number; total: number } | null;
 }
 
 export interface DeclaredTotals {
-  creditCount: number;
-  debitCount: number;
+  creditCount: number | null;
+  debitCount: number | null;
   creditTotal: number;
   debitTotal: number;
 }
@@ -51,6 +61,9 @@ export interface ParsedStatement {
   opening: number;
   closing: number;
   declared: DeclaredTotals | null;
+  /** Cards: the amount that avoids interest, and when it is due (stored as a positive amount). */
+  payInFull?: number | null;
+  dueDate?: string | null;
   rows: StandardRow[];
   warnings: string[];
 }
@@ -60,7 +73,8 @@ export interface Adapter {
   institutionKey: string;
   label: string;
   detect(pages: PageText[]): boolean;
-  parse(pages: PageText[]): ParsedStatement;
+  /** One statement per account in the file: a dual-currency card yields one for GTQ and one for USD. */
+  parse(pages: PageText[]): ParsedStatement[];
 }
 
 export interface Check {
