@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
   }
   if (signedIn && isLogin) {
     const url = request.nextUrl.clone();
-    url.pathname = '/accounts';
+    url.pathname = '/dashboard';
     url.search = '';
     return NextResponse.redirect(url);
   }

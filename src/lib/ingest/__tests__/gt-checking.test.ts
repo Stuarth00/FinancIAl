@@ -134,6 +134,12 @@ describe('merchant keys', () => {
     expect(merchantKey('PEDIDOSYA FOOD\\19 CALLE 11-73 Z10\\GU GTM Q')).toBe('PEDIDOSYA FOOD');
     expect(merchantKey('CP001 001/006MAX LA ESTACION\\16 CALLE EN')).toBe('MAX LA ESTACION');
     expect(merchantKey('Pago Tarjeta Master Card')).toBe('PAGO TARJETA MASTER CARD');
+    // A per-charge ID is not part of the merchant; codes that are the whole name or mid-name stay.
+    expect(merchantKey('Spotify P4869A9C59\\Birger Jarlsgata')).toBe('SPOTIFY');
+    expect(merchantKey('SPOTIFY P460EE57CF')).toBe('SPOTIFY');
+    expect(merchantKey('CAFE BARISTA CB111 EL\\BLV EL NARANJ')).toBe('CAFE BARISTA CB111 EL');
+    expect(merchantKey('SG4979PRF9601247')).toBe('SG4979PRF9601247');
+    expect(merchantKey('BUDARE MAS 58')).toBe('BUDARE MAS 58');
     expect(installmentOf('CP001 001/006MAX LA ESTACION')).toEqual({ n: 1, total: 6 });
     expect(installmentOf('PAGO POR INTERNET')).toBeNull();
   });

@@ -3,7 +3,7 @@
 Reads bank statements, builds a reconciled transaction ledger, and explains where the money goes.
 The design is in `SDD — Personal Finance Tracker.md`; it is the source of truth.
 
-Status: milestone 1 (ledger and first bank: G&T checking).
+Status: milestones 1–5 (ledger, all current banks, manual entries and cash, categories, dashboard).
 
 ## Run locally
 
@@ -26,6 +26,10 @@ only the standard rows are sent to the database.
 npm test                    # unit tests on synthetic statements
 npm run check:samples       # real statements in asset/ reconcile (local only, prints totals, never rows)
 npm run check:m1            # end-to-end against the local stack: imports, duplicates, continuity, RLS
+npm run check:m2            # cards, fund, transfer pairing, waivable interest, review queue
+npm run check:m3            # BAC CSV, manual entries, cash wallet and counts, start from a balance
+npm run check:m4            # categorization: seed rules, corrections, a new month needs < 10 fixes
+npm run check:m5            # dashboard numbers: completeness, totals, provisional, base currency
 ```
 
 `asset/` holds real statements and is git-ignored, along with every `.pdf` and `.csv` outside

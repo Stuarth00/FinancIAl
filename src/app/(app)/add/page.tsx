@@ -2,14 +2,17 @@ import { requireSession } from '@/lib/session';
 import { AddForm, type AddAccount, type AddCategory } from './add-form';
 import { ManualList, type ManualEntry } from './manual-list';
 
+// One user's data on every request: never prerendered (see the (app) layout).
+export const instant = false;
+
 export default async function AddPage() {
   const { supabase, lang, t } = await requireSession();
   const [{ data: accounts }, { data: categories }, { data: entries }] = await Promise.all([
     supabase.from('accounts').select('id, alias, currency, type, last4').order('created_at'),
-    supabase.from('categories').select('id, key, name_es, name_en, group, hidden, sort').neq('group', 'transfer').eq('hidden', false).order('sort'),
+    supabase.from('my_categories').select('id, key, name_es, name_en, group, hidden, sort').order('sort'),
     supabase
       .from('transactions')
-      .select('id, date, amount, currency, raw_description, status, accounts(alias), categories(name_es, name_en)')
+      .select('id, date, amount, currency, raw_description, status, category_id, accounts(alias)')
       .eq('source', 'manual')
       .is('mirror_of', null)
       .is('hint', null)
@@ -17,14 +20,16 @@ export default async function AddPage() {
       .order('created_at', { ascending: false })
       .limit(30)
       .returns<
-        { id: string; date: string; amount: number; currency: 'GTQ' | 'USD'; raw_description: string; status: string; accounts: { alias: string } | null; categories: { name_es: string; name_en: string } | null }[]
+        { id: string; date: string; amount: number; currency: 'GTQ' | 'USD'; raw_description: string; status: string; category_id: string | null; accounts: { alias: string } | null }[]
       >(),
   ]);
 
   const addAccounts: AddAccount[] = (accounts ?? [])
     .map((a) => ({ id: a.id as string, label: `${a.alias}${a.last4 ? ` …${a.last4}` : ''} ${a.currency}`, type: a.type as string, currency: a.currency as 'GTQ' | 'USD' }))
     .sort((a, b) => (a.type === 'cash' ? -1 : b.type === 'cash' ? 1 : 0));
-  const addCategories: AddCategory[] = (categories ?? []).map((c) => ({
+  // The user's own view of the list: their names, groups and hidden flags.
+  const nameOf = new Map((categories ?? []).map((c) => [c.id as string, (lang === 'en' ? c.name_en : c.name_es) as string]));
+  const addCategories: AddCategory[] = (categories ?? []).filter((c) => c.group !== 'transfer' && !c.hidden).map((c) => ({
     id: c.id as string,
     name: (lang === 'en' ? c.name_en : c.name_es) as string,
     group: c.group as AddCategory['group'],
@@ -37,7 +42,7 @@ export default async function AddPage() {
     description: e.raw_description,
     status: e.status,
     account: e.accounts?.alias ?? '',
-    category: e.categories ? (lang === 'en' ? e.categories.name_en : e.categories.name_es) : '',
+    category: e.category_id ? (nameOf.get(e.category_id) ?? '') : '',
   }));
 
   return (

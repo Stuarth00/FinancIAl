@@ -314,6 +314,15 @@ Categorization runs as a cascade from cheapest and most certain to least; analys
 - Fund interest is recorded net of ISR: both statement rows (interest 222.00 and ISR -22.20) are stored so the statement reconciles, and both count as income under Interest, so the month shows 199.80. ISR is not an expense.
 - Card interest counts under Fees and interest only when it is actually charged (section 5, card waivable interest).
 
+**Built in milestone 4 (30 Nov 2026)**
+
+- **Merchant keys drop per-charge IDs.** Spotify arrived as SPOTIFY P4869A9C59, P47440A8EC and P460EE57CF, three "merchants" that no rule or recurrence could learn. A trailing token mixing letters and digits, 6+ characters, is removed; stored keys were merged once.
+- **Seed rules** (shared, by priority) cover the chains in real statements: La Torre, Walmart, Paiz (groceries); PedidosYa (delivery; PedidosYa Plus is a subscription); Uber rides (ride-hailing); Tigo, Claro; McDonald's, pizza, Taco Bell, Skillets; gas stations and parking; Spotify, Anthropic and other subscriptions; pharmacies, barbers, insurance, clothing, bookstores. A "CREDITO ACH" from a person is other income by default.
+- **Two guards on seed category rules:** they never decide an ATM-shaped debit (it is asked as a possible cash withdrawal first) or a credit from the user's own name (it is paired first). Seed transfer rules (CUOTA FONDO, PAGO TARJETA) always apply, round amount or not.
+- **Corrections (UC6).** Changing a category in Movimientos applies it to the whole merchant by default: the answer becomes the user's rule, and every movement of that merchant not set by hand follows, now and in future imports. Rows waiting in the review queue are answered there, not here.
+- **Category editing (R14).** Renames, group moves (essential and discretionary) and hidden flags on default categories are stored per user, so other users keep the defaults; the user's own categories can be added and deleted, moving their movements to another category of the same kind.
+- **Measured on the real files:** after August and September (13 rows left for the user out of 151, 12 corrections), October needed 8 category fixes out of 71 rows, all merchants seen for the first time. Done when: fewer than 10.
+
 **Analyses**
 
 The thresholds below are starting defaults I chose, to be tuned once real statements are loaded. All amounts are in the base currency. A month is a calendar month by transaction date across all accounts, since card statements close mid-month, and the current month stays out of trends until every account covers it.
@@ -326,6 +335,14 @@ The thresholds below are starting defaults I chose, to be tuned once real statem
 | Recurring charges | Same merchant, amount within 10%, about every 30 days, seen 3 or more times; installments excluded | 3 months |
 | Unusual month | Category total above its median plus 2 x median absolute deviation | 4 months |
 | Timing | Spend by day of week and by week of month, for example the days after payday | 2 months |
+
+**Built in milestone 5 (2 Dec 2026)**
+
+- **Resumen** is the home page and opens on the current calendar month, partial or not, with each account's data-through date beside the numbers (the milestone's done-when).
+- **What counts:** confirmed expense, income and charged-interest rows, in the base currency, by transaction date (purchase date on cards). Transfers, waivable charges, held and merged rows never count; rows waiting in the review queue count in no total until answered; provisional manual entries are shown apart. Unitemized cash and uncategorized spending are their own lines.
+- **A month is complete** when every account that gates completeness covers all of it: from its first day (a card history starting on the 10th leaves that month partial) to its last. With the current files, September and October are complete; August is partial (card from 10 Aug) and November too (checking through 31 Oct).
+- **Trends** compare each category with the month before (when complete) and with the average of the 3 complete months before; with fewer than 3, the dashboard says how many it has. Income and spending per month are charted (partial months lighter, marked *), with the same figures as a table.
+- **BAC** is imported from the CSV only; a BAC PDF is recognized and pointed to the CSV.
 
 **What the ant-spend report shows**
 

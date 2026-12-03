@@ -1,6 +1,9 @@
 import { requireSession } from '@/lib/session';
 import { ReviewList, type ReviewItem } from './review-list';
 
+// One user's data on every request: never prerendered (see the (app) layout).
+export const instant = false;
+
 type Row = {
   id: string;
   reason: ReviewItem['reason'];

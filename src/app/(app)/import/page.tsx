@@ -1,6 +1,9 @@
 import { requireSession } from '@/lib/session';
 import { Importer, type ImportAccount } from './importer';
 
+// One user's data on every request: never prerendered (see the (app) layout).
+export const instant = false;
+
 export default async function ImportPage() {
   const { supabase, lang, t } = await requireSession();
   const { data } = await supabase

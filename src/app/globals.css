@@ -49,6 +49,11 @@
 }
 
 :root {
+  /* Data-viz roles (validated: dataviz palette, slots 1-2; light surface #ffffff). */
+  --series-income: #257de0;
+  --series-spending: #f47230;
+  --series-bar: #257de0;
+  --viz-grid: #e7e7e7;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -84,6 +89,11 @@
 }
 
 .dark {
+  /* The same hues stepped for the dark surface, validated against it. */
+  --series-income: #338ced;
+  --series-spending: #e76624;
+  --series-bar: #338ced;
+  --viz-grid: #333333;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

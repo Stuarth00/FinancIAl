@@ -86,6 +86,9 @@ export function Importer({ lang, accounts }: { lang: Lang; accounts: ImportAccou
         if (pdf) {
           adapter = pdf;
           statements = pdf.parse(pages);
+        } else if (pages.some((p) => p.items.some((i) => /\bBAC\b|CREDOMATIC/i.test(i.str)))) {
+          setError(t('bacPdfNotSupported'));
+          return;
         }
       }
       if (!adapter) {

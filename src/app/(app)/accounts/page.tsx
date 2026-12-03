@@ -5,6 +5,9 @@ import { decimalToCents, formatMoney } from '@/lib/money';
 import { requireSession } from '@/lib/session';
 import { AccountForm } from './account-form';
 
+// One user's data on every request: never prerendered (see the (app) layout).
+export const instant = false;
+
 type AccountRow = {
   id: string;
   alias: string;

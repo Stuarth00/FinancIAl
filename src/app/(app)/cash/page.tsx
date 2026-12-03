@@ -6,6 +6,9 @@ import { requireSession } from '@/lib/session';
 import { createWallet } from './actions';
 import { CountForm } from './count-form';
 
+// One user's data on every request: never prerendered (see the (app) layout).
+export const instant = false;
+
 type Row = { date: string; amount: number; hint: string | null; mirror_of: string | null; source: string };
 
 export default async function CashPage() {

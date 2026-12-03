@@ -17,7 +17,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(credentials(formData));
   if (error) return { error: error.message };
-  redirect('/accounts');
+  redirect('/dashboard');
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -27,7 +27,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) return { error: error.message };
   if (!data.session) return { error: 'Revisa tu correo para confirmar la cuenta / Check your email to confirm the account' };
-  redirect('/accounts');
+  redirect('/dashboard');
 }
 
 export async function signOut() {
@@ -56,5 +56,5 @@ export async function updatePassword(_prev: AuthState, formData: FormData): Prom
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: error.message };
-  redirect('/accounts');
+  redirect('/dashboard');
 }

@@ -2,6 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { requireSession } from '@/lib/session';
 import { ResetForm } from './reset-form';
 
+// One user's data on every request: never prerendered (see the (app) layout).
+export const instant = false;
+
 export default async function ResetPasswordPage() {
   const { lang, t } = await requireSession();
   return (
