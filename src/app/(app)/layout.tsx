@@ -12,6 +12,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const { count: toReview } = await supabase.from('review_items').select('*', { count: 'exact', head: true }).eq('state', 'open');
   const nav = [
     { href: '/dashboard', label: t('navDashboard'), badge: 0 },
+    { href: '/patterns', label: t('navPatterns'), badge: 0 },
     { href: '/accounts', label: t('navAccounts'), badge: 0 },
     { href: '/transactions', label: t('navTransactions'), badge: 0 },
     { href: '/add', label: t('navAdd'), badge: 0 },

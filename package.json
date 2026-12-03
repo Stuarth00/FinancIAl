@@ -14,7 +14,8 @@
     "check:m2": "tsx scripts/integration-m2.mts",
     "check:m3": "tsx scripts/integration-m3.mts",
     "check:m4": "tsx scripts/integration-m4.mts",
-    "check:m5": "tsx scripts/integration-m5.mts"
+    "check:m5": "tsx scripts/integration-m5.mts",
+    "check:m6": "tsx scripts/integration-m6.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

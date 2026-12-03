@@ -140,6 +140,10 @@ describe('merchant keys', () => {
     expect(merchantKey('CAFE BARISTA CB111 EL\\BLV EL NARANJ')).toBe('CAFE BARISTA CB111 EL');
     expect(merchantKey('SG4979PRF9601247')).toBe('SG4979PRF9601247');
     expect(merchantKey('BUDARE MAS 58')).toBe('BUDARE MAS 58');
+    // A leading symbol is not part of the name: *TIGO and TIGO are the same merchant.
+    expect(merchantKey('*Tigo Guatemala\\Guatemala\\GUATEMALA')).toBe('TIGO GUATEMALA');
+    expect(merchantKey('& CAFE SA CC MIRAFLORE')).toBe('CAFE SA CC MIRAFLORE');
+    expect(merchantKey('DLC*UBER RIDES\\BURGERWEESHUISPAD 30')).toBe('DLC*UBER RIDES');
     expect(installmentOf('CP001 001/006MAX LA ESTACION')).toEqual({ n: 1, total: 6 });
     expect(installmentOf('PAGO POR INTERNET')).toBeNull();
   });

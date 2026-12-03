@@ -56,6 +56,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
   const month = typeof sp.m === 'string' && months.includes(sp.m) ? sp.m : months[0];
   const filter = sp.f === 'uncategorized' ? 'uncategorized' : 'all';
   const accountId = typeof sp.a === 'string' ? sp.a : '';
+  const merchant = typeof sp.q === 'string' ? sp.q.trim().toUpperCase() : '';
 
   const [{ data: accounts }, { data: categories }, { data: reviews }] = await Promise.all([
     supabase.from('accounts').select('id, alias').order('created_at'),
@@ -80,7 +81,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
   }
 
   const asking = new Set((reviews ?? []).map((r) => r.transaction_id as string));
-  const all: TxRow[] = rows.map((r) => ({
+  const all: TxRow[] = rows.filter((r) => !merchant || (r.merchants?.key ?? '').toUpperCase() === merchant).map((r) => ({
     id: r.id,
     date: r.date,
     amount: r.amount,
@@ -105,7 +106,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
   }));
 
   const link = (patch: Record<string, string>) => {
-    const p = new URLSearchParams({ ...(month ? { m: month } : {}), f: filter, ...(accountId ? { a: accountId } : {}), ...patch });
+    const p = new URLSearchParams({ ...(month ? { m: month } : {}), f: filter, ...(accountId ? { a: accountId } : {}), ...(merchant ? { q: merchant } : {}), ...patch });
     return `/transactions?${p.toString()}`;
   };
 
@@ -119,6 +120,14 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
           </Link>
         </div>
         <p className="text-sm text-muted-foreground">{t('transactionsIntro')}</p>
+        {merchant && (
+          <p className="text-sm">
+            {merchant} ·{' '}
+            <Link href={`/transactions?m=${month}&f=${filter}`} className="text-muted-foreground underline-offset-4 hover:underline">
+              ✕
+            </Link>
+          </p>
+        )}
       </div>
 
       <form className="flex flex-wrap items-center gap-3" action="/transactions">
@@ -138,6 +147,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
           ))}
         </select>
         <input type="hidden" name="f" value={filter} />
+        {merchant && <input type="hidden" name="q" value={merchant} />}
         <button type="submit" className="h-8 rounded-lg border px-3 text-sm">
           OK
         </button>

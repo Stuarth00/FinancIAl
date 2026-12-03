@@ -344,6 +344,15 @@ The thresholds below are starting defaults I chose, to be tuned once real statem
 - **Trends** compare each category with the month before (when complete) and with the average of the 3 complete months before; with fewer than 3, the dashboard says how many it has. Income and spending per month are charted (partial months lighter, marked *), with the same figures as a table.
 - **BAC** is imported from the CSV only; a BAC PDF is recognized and pointed to the CSV.
 
+**Built in milestone 6 (3 Dec 2026)**
+
+- **Hábitos** shows the four analyses for a month (the latest complete one by default). Every finding expands to the movements it is made of, adding up to its figure, with a link to them in Movimientos (filtered by merchant).
+- **Ant-spends:** merchant habits first, then category habits from the small purchases left; never essential categories, never installments. On the real files, October: 14 Uber rides, Q521.46 (Q6,257.52 a year), 25% of discretionary spending with a second, category habit.
+- **Recurring charges:** a merchant whose charges all come about monthly (each gap 20–40 days, median 26–35), at least 3, with at most one step in price; otherwise the charges within 10% of its typical amount. A change above 3% between the last two charges is a price change (smaller drift is the exchange rate on a dollar charge, as with Spotify). Not seen for two cycles: maybe cancelled. Found on the real files: Tigo, Papasitos Barbershop, Spotify, Seguros GyT.
+- **Unusual months:** median + 2 × MAD of the complete months before, with a 10% margin when the past is flat; needs 4 complete months (the month and 3 before) and says how many there are.
+- **Unitemized cash:** withdrawals, logged cash spending and what counts found unlogged, per month.
+- **Merchant keys** also drop a leading symbol (*TIGO GUATEMALA is TIGO GUATEMALA); stored keys were merged and the user's rules for them follow.
+
 **What the ant-spend report shows**
 
 - Per merchant or category: number of purchases, average ticket, monthly total, and the same habit projected over 12 months.

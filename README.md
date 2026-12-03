@@ -3,7 +3,7 @@
 Reads bank statements, builds a reconciled transaction ledger, and explains where the money goes.
 The design is in `SDD — Personal Finance Tracker.md`; it is the source of truth.
 
-Status: milestones 1–5 (ledger, all current banks, manual entries and cash, categories, dashboard).
+Status: milestones 1–6 (ledger, all current banks, manual entries and cash, categories, dashboard, patterns).
 
 ## Run locally
 
@@ -30,6 +30,7 @@ npm run check:m2            # cards, fund, transfer pairing, waivable interest, 
 npm run check:m3            # BAC CSV, manual entries, cash wallet and counts, start from a balance
 npm run check:m4            # categorization: seed rules, corrections, a new month needs < 10 fixes
 npm run check:m5            # dashboard numbers: completeness, totals, provisional, base currency
+npm run check:m6            # patterns: ant-spends, recurring charges, unusual months, unitemized cash
 ```
 
 `asset/` holds real statements and is git-ignored, along with every `.pdf` and `.csv` outside
