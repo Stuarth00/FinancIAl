@@ -9,7 +9,11 @@ export const instant = false;
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const { supabase, t } = await requireSession();
-  const { count: toReview } = await supabase.from('review_items').select('*', { count: 'exact', head: true }).eq('state', 'open');
+  const [{ count: openQuestions }, { count: heldFiles }] = await Promise.all([
+    supabase.from('review_items').select('*', { count: 'exact', head: true }).eq('state', 'open'),
+    supabase.from('imports').select('*', { count: 'exact', head: true }).eq('status', 'needs_review'),
+  ]);
+  const toReview = (openQuestions ?? 0) + (heldFiles ?? 0);
   const nav = [
     { href: '/dashboard', label: t('navDashboard'), badge: 0 },
     { href: '/patterns', label: t('navPatterns'), badge: 0 },

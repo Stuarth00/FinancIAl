@@ -38,6 +38,25 @@ describe('BAC savings CSV adapter', () => {
     expect(validateStatement(s).ok).toBe(true);
   });
 
+  it('takes the month from the rows, not the header date (a full month downloaded later says 30/11)', () => {
+    const later = csv
+      .replace('31/10/2026, 0.00', '30/11/2026, 0.00')
+      .replace('1,964.01, 0.00, 1964.01', '1,964.32, 0.00, 1964.32')
+      .replace(
+        "09/11/2026, 99999, TF, SEGURO INVENTADO               , 25.99, 0.00, 1964.01 ",
+        [
+          '09/11/2026, 99999, TF, SEGURO INVENTADO               , 25.99, 0.00, 1964.01 ',
+          '30/11/2026, 113061077, 3O, INTERESES                      , 0.00, 0.35, 1964.36 ',
+          '30/11/2026, 113061078, 3Q, RETENCION IMPUESTO DEFINITIVO  , 0.04, 0.00, 1964.32 ',
+        ].join('\r\n'),
+      )
+      .replace('Total, 1, 25.99, 1, 2000.00', 'Total, 2, 26.03, 2, 2000.35');
+    const [s] = bacSavingsCsv.parse(later, { downloadedOn: '2026-12-07' });
+    expect(s).toMatchObject({ periodStart: '2026-11-01', periodEnd: '2026-11-30', opening: -1000, closing: 196432 });
+    expect(s.rows.map((r) => r.hint ?? null)).toEqual([null, null, 'interest', 'interest_tax']);
+    expect(validateStatement(s).ok).toBe(true);
+  });
+
   it('covers the month only up to the download, and never past the month', () => {
     expect(bacSavingsCsv.parse(csv, { downloadedOn: '2026-12-02' })[0].periodEnd).toBe('2026-11-30');
     const early = bacSavingsCsv.parse(csv, { downloadedOn: '2026-11-07' })[0];

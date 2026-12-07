@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { selectMerchantsForAI } from '@/lib/ai/redact';
 import { requireSession } from '@/lib/session';
+import { AiButton } from './ai-button';
 import { selectClass } from '../accounts/account-form';
 import { TransactionsTable, type CategoryOption, type TxRow } from './transactions-table';
 
@@ -30,7 +32,7 @@ function monthBounds(m: string): [string, string] {
 }
 
 export default async function TransactionsPage({ searchParams }: PageProps<'/transactions'>) {
-  const { supabase, lang, t } = await requireSession();
+  const { supabase, userId, lang, t } = await requireSession();
   const sp = await searchParams;
 
   // Months that have movements, newest first.
@@ -81,6 +83,15 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
   }
 
   const asking = new Set((reviews ?? []).map((r) => r.transaction_id as string));
+  // Merchants the AI may be asked about: never asked, no rule, uncategorized spending; redacted.
+  const [{ data: candidates }, { data: settings }] = await Promise.all([
+    supabase.rpc('ai_merchant_candidates'),
+    supabase.from('settings').select('own_name_patterns').eq('user_id', userId).maybeSingle(),
+  ]);
+  const aiCount = selectMerchantsForAI(
+    ((candidates ?? []) as { merchant: string }[]).map((c) => c.merchant),
+    (settings?.own_name_patterns as string[] | null) ?? [],
+  ).send.length;
   const all: TxRow[] = rows.filter((r) => !merchant || (r.merchants?.key ?? '').toUpperCase() === merchant).map((r) => ({
     id: r.id,
     date: r.date,
@@ -163,6 +174,8 @@ export default async function TransactionsPage({ searchParams }: PageProps<'/tra
           </Link>
         </div>
       </form>
+
+      {aiCount > 0 && <AiButton lang={lang} count={aiCount} />}
 
       {shown.length === 0 ? (
         <p className="text-muted-foreground">{t('noMovements')}</p>

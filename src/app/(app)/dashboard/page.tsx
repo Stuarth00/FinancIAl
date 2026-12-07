@@ -15,10 +15,12 @@ import {
   type AccountCoverage,
   type TotalRow,
 } from '@/lib/analysis/month';
+import { renderReport, type Packet, type ReportResponse } from '@/lib/ai/report';
 import { decimalToCents, formatMoney } from '@/lib/money';
 import { requireSession } from '@/lib/session';
 import { selectClass } from '../accounts/account-form';
 import { MonthlyChart } from './monthly-chart';
+import { ReportButton } from './report-button';
 
 // One user's data on every request: never prerendered (see the (app) layout).
 export const instant = false;
@@ -44,12 +46,22 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
   const months = monthRange(firstMonth < current ? firstMonth : current, current);
   const month = typeof sp.m === 'string' && months.includes(sp.m) ? sp.m : current;
 
-  const [{ data: totals }, { data: coverageRows }, { data: categories }, { data: attention }] = await Promise.all([
+  const [{ data: totals }, { data: coverageRows }, { data: categories }, { data: attention }, { data: insight }] = await Promise.all([
     supabase.rpc('monthly_totals', { p_from: monthStart(months[0]), p_to: monthEnd(current) }),
     supabase.rpc('month_coverage', { p_month: monthStart(month) }),
     supabase.from('my_categories').select('id, name_es, name_en'),
     supabase.rpc('ledger_attention'),
+    supabase
+      .from('insights')
+      .select('payload, created_at')
+      .eq('period', `${month}-01`)
+      .eq('type', 'monthly_report')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
+  const stored = insight?.payload as { packet: Packet; response: ReportResponse; model: string } | undefined;
+  const report = stored?.response ? renderReport(stored.response, stored.packet, lang) : null;
 
   const rows: TotalRow[] = ((totals ?? []) as { month: string; bucket: string; category_id: string | null; kind: 'expense' | 'income'; confirmed: number; provisional: number; movements: number; missing_rate: number }[]).map((r) => ({
     month: r.month.slice(0, 7),
@@ -166,6 +178,53 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
         <Tile label={t('netLabel')} value={fmt(summary.net)} note={null} />
         <Tile label={t('savingsRate')} value={pct(summary.savingsRate, lang)} note={null} />
       </dl>
+
+      {!empty && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('reportTitle')}</CardTitle>
+            {!report && <p className="text-sm text-muted-foreground">{t('reportIntro')}</p>}
+            {report && state !== 'complete' && <p className="text-xs text-muted-foreground">{t('partialReportNote')}</p>}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {report && (
+              <>
+                <p className="leading-relaxed">{report.summary}</p>
+                {report.findings.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-sm font-medium">{t('findingsTitle')}</p>
+                    <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+                      {report.findings.map((f, i) => (
+                        <li key={i}>{f.text}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {report.suggestions.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm font-medium">{t('suggestionsTitle')}</p>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {report.suggestions.map((s, i) => (
+                        <div key={i} className="flex flex-col gap-1 rounded-xl border p-3 text-sm">
+                          <span className="font-medium">{s.habit}</span>
+                          <span className="text-muted-foreground">{s.change}</span>
+                          <span className="mt-auto pt-1 font-semibold tabular-nums">
+                            {s.saving} <span className="text-xs font-normal text-muted-foreground">{t('savingPerYear')}</span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {t('writtenBy')} {stored?.model} · {(insight?.created_at as string | undefined)?.slice(0, 10)} · {t('numbersChecked')}
+                </p>
+              </>
+            )}
+            <ReportButton lang={lang} month={month} hasReport={!!report} />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

@@ -20,3 +20,14 @@ export async function answerReview(itemId: string, choice: ReviewChoice, remembe
   revalidatePath('/', 'layout');
   return { error: null };
 }
+
+/** Discards a file the database held for review; its held rows go with it. Re-importing it, once fixed, works too. */
+export async function discardHeldFile(importId: string): Promise<{ error: string | null }> {
+  const { supabase } = await requireSession();
+  const { error } = await supabase.from('imports').delete().eq('id', importId).eq('status', 'needs_review');
+  if (error) return { error: error.message };
+  revalidatePath('/review');
+  revalidatePath('/accounts');
+  revalidatePath('/', 'layout');
+  return { error: null };
+}

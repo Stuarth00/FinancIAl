@@ -87,6 +87,7 @@ export function TransactionsTable({ lang, rows, categories }: { lang: Lang; rows
                     {r.inReview ? (
                       <Badge variant="outline">{t('inReviewLabel')}</Badge>
                     ) : r.editable ? (
+                      <div className="flex items-center gap-1.5">
                       <select
                         className={`${selectClass} ${r.categoryId ? '' : 'border-amber-500'}`}
                         value={r.categoryId ?? ''}
@@ -107,6 +108,12 @@ export function TransactionsTable({ lang, rows, categories }: { lang: Lang; rows
                           </optgroup>
                         ))}
                       </select>
+                      {r.categorySource === 'ai' && (
+                        <Badge variant="outline" title={t('aiSuggestHint')}>
+                          {t('aiBadge')}
+                        </Badge>
+                      )}
+                      </div>
                     ) : (
                       <span className="text-sm text-muted-foreground">
                         {[
